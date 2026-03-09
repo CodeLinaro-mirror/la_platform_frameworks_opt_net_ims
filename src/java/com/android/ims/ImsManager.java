@@ -23,6 +23,7 @@ import static android.telephony.ims.feature.MmTelFeature.MmTelCapabilities.CAPAB
 import static android.telephony.ims.feature.RcsFeature.RcsImsCapabilities.CAPABILITY_TYPE_PRESENCE_UCE;
 import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_IWLAN;
 import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_LTE;
+import static android.telephony.ims.stub.ImsRegistrationImplBase.REGISTRATION_TECH_NR;
 
 import android.annotation.NonNull;
 import android.app.PendingIntent;
@@ -876,6 +877,20 @@ public class ImsManager implements FeatureUpdates {
     public boolean isVolteProvisionedOnDevice() {
         if (isMmTelProvisioningRequired(CAPABILITY_TYPE_VOICE, REGISTRATION_TECH_LTE)) {
             return isVolteProvisioned();
+        }
+
+        return true;
+    }
+
+    /**
+     * Indicates whether VoNR is provisioned on this slot.
+     */
+    private boolean isVonrProvisionedOnDevice() {
+        if (!Flags.enableVonrProvisioningStatus()) {
+            return true;
+        }
+        if (isMmTelProvisioningRequired(CAPABILITY_TYPE_VOICE, REGISTRATION_TECH_NR)) {
+            return isVonrProvisioned();
         }
 
         return true;
@@ -1852,7 +1867,7 @@ public class ImsManager implements FeatureUpdates {
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
                     ImsRegistrationImplBase.REGISTRATION_TECH_LTE);
         }
-        if (voLteFeatureOn && voNrAvailable && isVonrEnabled) {
+        if (voLteFeatureOn && voNrAvailable && isVonrEnabled && isVonrProvisionedOnDevice()) {
             request.addCapabilitiesToEnableForTech(
                     MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE,
                     ImsRegistrationImplBase.REGISTRATION_TECH_NR);
@@ -3493,6 +3508,10 @@ public class ImsManager implements FeatureUpdates {
 
     private boolean isVolteProvisioned() {
         return getImsProvisionedBoolNoException(CAPABILITY_TYPE_VOICE, REGISTRATION_TECH_LTE);
+    }
+
+    private boolean isVonrProvisioned() {
+        return getImsProvisionedBoolNoException(CAPABILITY_TYPE_VOICE, REGISTRATION_TECH_NR);
     }
 
     private boolean isEabProvisioned() {
