@@ -41,6 +41,7 @@ import static org.mockito.Mockito.when;
 
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.provider.Settings;
 import android.os.IBinder;
 import android.os.PersistableBundle;
 import android.os.RemoteException;
@@ -1406,5 +1407,78 @@ public class ImsManagerTest extends ImsTestBase {
 
         assertTrue("Voice over NR capability should be enabled when flag is disabled",
                 isVoNrEnabled);
+    }
+
+    @Test
+    @SmallTest
+    public void testImsDeregisteredWhenVoiceDisabledAndRttEnabled() throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENSURE_IMS_DEREG_FOR_RTT_WHEN_VOICE_DISABLED);
+        ImsManager imsManager = getImsManagerAndInitProvisionedValues();
+
+        // 1. Enable RTT
+        doReturn(1).when(mSettingsProxy).getSecureIntSetting(any(),
+                eq(Settings.Secure.RTT_CALLING_MODE), anyInt());
+
+        // 2. Disable VoLTE and VoWiFi
+        // Disable VoLTE by user
+        doReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED)
+                .when(mSubscriptionManagerProxy).getIntegerSubscriptionProperty(anyInt(),
+                        eq(SubscriptionManager.ENHANCED_4G_MODE_ENABLED), anyInt());
+        // Disable VoWiFi by user
+        doReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED)
+                .when(mSubscriptionManagerProxy).getIntegerSubscriptionProperty(anyInt(),
+                        eq(SubscriptionManager.WFC_IMS_ENABLED), anyInt());
+        // Disable VT by user
+        doReturn(ProvisioningManager.PROVISIONING_VALUE_DISABLED)
+                .when(mSubscriptionManagerProxy).getIntegerSubscriptionProperty(anyInt(),
+                        eq(SubscriptionManager.VT_IMS_ENABLED), anyInt());
+
+        // 3. Ensure active subscription is present
+        doReturn(new int[]{mSubId[0]}).when(mSubscriptionManagerProxy)
+                .getActiveSubscriptionIdList();
+
+        // 4. Ensure turning off IMS is allowed
+        mBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_ALLOW_TURNOFF_IMS_BOOL, true);
+
+        // Trigger reevaluation
+        imsManager.updateImsServiceConfig();
+
+        // Verify that IMS is disabled
+        verify(mTelephonyManager).disableIms(eq(mPhoneId));
+    }
+
+    @Test
+    @SmallTest
+    public void testImsRegisteredWhenVoiceEnabledAndRttEnabled() throws Exception {
+        mSetFlagsRule.enableFlags(Flags.FLAG_ENSURE_IMS_DEREG_FOR_RTT_WHEN_VOICE_DISABLED);
+        ImsManager imsManager = getImsManagerAndInitProvisionedValues();
+
+        // 1. Enable RTT
+        doReturn(1).when(mSettingsProxy).getSecureIntSetting(any(),
+                eq(Settings.Secure.RTT_CALLING_MODE), anyInt());
+
+        // 2. Enable VoLTE
+        doReturn(ProvisioningManager.PROVISIONING_VALUE_ENABLED)
+                .when(mSubscriptionManagerProxy).getIntegerSubscriptionProperty(anyInt(),
+                        eq(SubscriptionManager.ENHANCED_4G_MODE_ENABLED), anyInt());
+
+        // 3. Ensure active subscription is present
+        doReturn(new int[]{mSubId[0]}).when(mSubscriptionManagerProxy)
+                .getActiveSubscriptionIdList();
+
+        // 4. Ensure turning off IMS is allowed
+        mBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_ALLOW_TURNOFF_IMS_BOOL, true);
+
+        // Ensure VoLTE is enabled by platform
+        final Resources res = mContext.getResources();
+        doReturn(true).when(res).getBoolean(
+                com.android.internal.R.bool.config_device_volte_available);
+        mBundle.putBoolean(CarrierConfigManager.KEY_CARRIER_VOLTE_AVAILABLE_BOOL, true);
+
+        // Trigger reevaluation
+        imsManager.updateImsServiceConfig();
+
+        // Verify that IMS is enabled
+        verify(mTelephonyManager).enableIms(eq(mPhoneId));
     }
 }

@@ -1764,6 +1764,9 @@ public class ImsManager implements FeatureUpdates {
         // modem will be in emergency-call-only mode and will use separate signaling to
         // establish an RTT emergency call.
         boolean isImsNeededForRtt = updateRttConfigValue() && isActiveSubscriptionPresent();
+        if (Flags.ensureImsDeregForRttWhenVoiceDisabled()) {
+            isImsNeededForRtt = isImsNeededForRtt && isImsVoiceNeeded(request);
+        }
         // Supplementary services over UT do not require IMS registration. Do not alter IMS
         // registration based on UT.
         updateUtFeatureValue(request);
@@ -1792,6 +1795,21 @@ public class ImsManager implements FeatureUpdates {
     private boolean isImsNeeded(CapabilityChangeRequest r) {
         return r.getCapabilitiesToEnable().stream()
                 .anyMatch(c -> isImsNeededForCapability(c.getCapability()));
+    }
+
+    /**
+     * @return {@code true} if IMS needs to be turned on for voice in the request.
+     */
+    private boolean isImsVoiceNeeded(CapabilityChangeRequest request) {
+        if (request == null || request.getCapabilitiesToEnable() == null) {
+            return false;
+        }
+        for (CapabilityChangeRequest.CapabilityPair c : request.getCapabilitiesToEnable()) {
+            if (c.getCapability() == MmTelFeature.MmTelCapabilities.CAPABILITY_TYPE_VOICE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
