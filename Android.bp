@@ -42,6 +42,7 @@ java_library {
     libs: [
         "error_prone_annotations",
         "unsupportedappusage",
+        "com.android.internal.telephony.flags.telephony-flags-aconfig-java-export",
         // TODO b/151667108 add "framework-telephony",
         // TODO link to framework-minus-apex stub and framework-wifi-stubs
     ],

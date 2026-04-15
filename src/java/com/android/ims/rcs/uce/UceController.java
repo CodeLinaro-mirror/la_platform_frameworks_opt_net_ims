@@ -53,6 +53,7 @@ import com.android.ims.rcs.uce.util.UceUtils;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.internal.os.SomeArgs;
 import com.android.internal.telephony.flags.FeatureFlags;
+import com.android.internal.telephony.flags.Flags;
 
 import java.io.PrintWriter;
 import java.lang.annotation.Retention;
@@ -337,7 +338,7 @@ public class UceController {
     private volatile boolean mIsDestroyedFlag;
     private volatile @RcsConnectedState int mRcsConnectedState;
 
-    private RcsFeatureManager mRcsFeatureManager;
+    private volatile RcsFeatureManager mRcsFeatureManager;
     private EabController mEabController;
     private PublishController mPublishController;
     private SubscribeController mSubscribeController;
@@ -409,16 +410,36 @@ public class UceController {
     }
 
     /**
+     * Setup the capability event callback synchronously.
+     */
+    public void setupCapabilityEventCallback(RcsFeatureManager manager) {
+        if (!Flags.synchronousRcsUceCallbackRegistration()) {
+            return;
+        }
+        logi("setupCapabilityEventCallback");
+        mRcsConnectedState = RCS_STATE_CONNECTING;
+        mRcsFeatureManager = manager;
+        if (mRcsFeatureManager != null) {
+            mRcsFeatureManager.addCapabilityEventCallback(mCapabilityEventListener);
+        } else {
+            logw("setupCapabilityEventCallback: RcsFeatureManager is null");
+        }
+    }
+
+    /**
      * The RcsFeature has been connected to the framework. This method runs on main thread.
      */
     public void onRcsConnected(RcsFeatureManager manager) {
         logi("onRcsConnected");
-        // Set the RCS is connecting flag
-        mRcsConnectedState = RCS_STATE_CONNECTING;
 
-        // Listen to the capability exchange event which is triggered by the ImsService
-        mRcsFeatureManager = manager;
-        mRcsFeatureManager.addCapabilityEventCallback(mCapabilityEventListener);
+        if (!Flags.synchronousRcsUceCallbackRegistration()) {
+            // Set the RCS is connecting flag
+            mRcsConnectedState = RCS_STATE_CONNECTING;
+
+            // Listen to the capability exchange event which is triggered by the ImsService
+            mRcsFeatureManager = manager;
+            mRcsFeatureManager.addCapabilityEventCallback(mCapabilityEventListener);
+        }
 
         // Notify each controllers that RCS is connected.
         mEabController.onRcsConnected(manager);
@@ -433,16 +454,35 @@ public class UceController {
     }
 
     /**
-     * The framework has lost the binding to the RcsFeature. This method runs on main thread.
+     * Remove the capability event callback synchronously.
      */
-    public void onRcsDisconnected() {
-        logi("onRcsDisconnected");
+    public void removeCapabilityEventCallback() {
+        if (!Flags.synchronousRcsUceCallbackRegistration()) {
+            return;
+        }
+        logi("removeCapabilityEventCallback");
         mRcsConnectedState = RCS_STATE_DISCONNECTED;
-        // Remove the listener because RCS is disconnected.
         if (mRcsFeatureManager != null) {
             mRcsFeatureManager.removeCapabilityEventCallback(mCapabilityEventListener);
             mRcsFeatureManager = null;
         }
+    }
+
+    /**
+     * The framework has lost the binding to the RcsFeature. This method runs on main thread.
+     */
+    public void onRcsDisconnected() {
+        logi("onRcsDisconnected");
+
+        if (!Flags.synchronousRcsUceCallbackRegistration()) {
+            mRcsConnectedState = RCS_STATE_DISCONNECTED;
+            // Remove the listener because RCS is disconnected.
+            if (mRcsFeatureManager != null) {
+                mRcsFeatureManager.removeCapabilityEventCallback(mCapabilityEventListener);
+                mRcsFeatureManager = null;
+            }
+        }
+
         // Notify each controllers that RCS is disconnected.
         mEabController.onRcsDisconnected();
         mPublishController.onRcsDisconnected();
