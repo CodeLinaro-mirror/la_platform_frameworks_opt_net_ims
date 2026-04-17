@@ -27,6 +27,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import android.net.Uri;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.telephony.ims.RcsUceAdapter;
 import android.telephony.ims.aidl.IOptionsRequestCallback;
 import android.telephony.ims.aidl.IRcsUceControllerCallback;
@@ -43,6 +45,7 @@ import com.android.ims.rcs.uce.presence.subscribe.SubscribeController;
 import com.android.ims.rcs.uce.request.UceRequestManager;
 import com.android.ims.rcs.uce.UceDeviceState.DeviceStateResult;
 import com.android.internal.telephony.flags.FeatureFlags;
+import com.android.internal.telephony.flags.Flags;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -56,6 +59,9 @@ import org.mockito.Mock;
 
 @RunWith(AndroidJUnit4.class)
 public class UceControllerTest extends ImsTestBase {
+
+    @org.junit.Rule
+    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock EabController mEabController;
     @Mock PublishController mPublishController;
@@ -102,6 +108,24 @@ public class UceControllerTest extends ImsTestBase {
     public void testRcsConnected() throws Exception {
         UceController uceController = createUceController();
 
+        uceController.setupCapabilityEventCallback(mFeatureManager);
+        uceController.onRcsConnected(mFeatureManager);
+
+        verify(mEabController).onRcsConnected(mFeatureManager);
+        verify(mPublishController).onRcsConnected(mFeatureManager);
+        verify(mSubscribeController).onRcsConnected(mFeatureManager);
+        verify(mOptionsController).onRcsConnected(mFeatureManager);
+        verify(mFeatureManager).addCapabilityEventCallback(any());
+    }
+
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_SYNCHRONOUS_RCS_UCE_CALLBACK_REGISTRATION)
+    public void testRcsConnected_synchronousRegistration() throws Exception {
+        doReturn(true).when(mFeatureFlags).synchronousRcsUceCallbackRegistration();
+        UceController uceController = createUceController();
+
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
 
         verify(mEabController).onRcsConnected(mFeatureManager);
@@ -115,8 +139,29 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRcsDisconnected() throws Exception {
         UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
 
+        uceController.removeCapabilityEventCallback();
+        uceController.onRcsDisconnected();
+
+        verify(mFeatureManager).removeCapabilityEventCallback(any());
+        verify(mEabController).onRcsDisconnected();
+        verify(mPublishController).onRcsDisconnected();
+        verify(mSubscribeController).onRcsDisconnected();
+        verify(mOptionsController).onRcsDisconnected();
+    }
+
+    @Test
+    @SmallTest
+    @EnableFlags(Flags.FLAG_SYNCHRONOUS_RCS_UCE_CALLBACK_REGISTRATION)
+    public void testRcsDisconnected_synchronousRegistration() throws Exception {
+        doReturn(true).when(mFeatureFlags).synchronousRcsUceCallbackRegistration();
+        UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
+        uceController.onRcsConnected(mFeatureManager);
+
+        uceController.removeCapabilityEventCallback();
         uceController.onRcsDisconnected();
 
         verify(mFeatureManager).removeCapabilityEventCallback(any());
@@ -144,6 +189,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestCapabilitiesWithRcsDisconnected() throws Exception {
         UceController uceController = createUceController();
+        uceController.removeCapabilityEventCallback();
         uceController.onRcsDisconnected();
 
         List<Uri> uriList = new ArrayList<>();
@@ -157,6 +203,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestCapabilitiesWithForbidden() throws Exception {
         UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
         doReturn(true).when(mDeviceStateResult).isRequestForbidden();
         doReturn(Optional.of(RcsUceAdapter.ERROR_FORBIDDEN)).when(mDeviceStateResult)
@@ -174,6 +221,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestCapabilitiesWithRcsConnected() throws Exception {
         UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
         doReturn(false).when(mDeviceStateResult).isRequestForbidden();
         // This API should only be applied to PUBLISH.
@@ -191,6 +239,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestAvailabilityWithRcsDisconnected() throws Exception {
         UceController uceController = createUceController();
+        uceController.removeCapabilityEventCallback();
         uceController.onRcsDisconnected();
 
         Uri contact = Uri.fromParts("sip", "test", null);
@@ -204,6 +253,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestAvailabilityWithForbidden() throws Exception {
         UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
         doReturn(true).when(mDeviceStateResult).isRequestForbidden();
         doReturn(Optional.of(RcsUceAdapter.ERROR_FORBIDDEN)).when(mDeviceStateResult)
@@ -220,6 +270,7 @@ public class UceControllerTest extends ImsTestBase {
     @SmallTest
     public void testRequestAvailabilityWithRcsConnected() throws Exception {
         UceController uceController = createUceController();
+        uceController.setupCapabilityEventCallback(mFeatureManager);
         uceController.onRcsConnected(mFeatureManager);
         doReturn(false).when(mDeviceStateResult).isRequestForbidden();
 
