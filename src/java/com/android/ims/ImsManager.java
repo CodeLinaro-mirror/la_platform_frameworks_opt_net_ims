@@ -32,7 +32,6 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
-import android.os.Binder;
 import android.os.Build;
 import android.os.Message;
 import android.os.PersistableBundle;
@@ -78,8 +77,8 @@ import android.util.SparseArray;
 import com.android.ims.internal.IImsCallSession;
 import com.android.ims.internal.IImsServiceFeatureCallback;
 import com.android.internal.annotations.VisibleForTesting;
-import com.android.internal.telephony.flags.Flags;
 import com.android.internal.telephony.ITelephony;
+import com.android.internal.telephony.flags.Flags;
 import com.android.telephony.Rlog;
 
 import java.io.FileDescriptor;
@@ -1786,10 +1785,10 @@ public class ImsManager implements FeatureUpdates {
         // Only turn on IMS for RTT if there's an active subscription present. If not, the
         // modem will be in emergency-call-only mode and will use separate signaling to
         // establish an RTT emergency call.
-        boolean isImsNeededForRtt = updateRttConfigValue() && isActiveSubscriptionPresent();
-        if (Flags.ensureImsDeregForRttWhenVoiceDisabled()) {
-            isImsNeededForRtt = isImsNeededForRtt && isImsVoiceNeeded(request);
-        }
+        boolean isImsNeededForRtt =
+                updateRttConfigValue()
+                        && isActiveSubscriptionPresent()
+                        && isImsVoiceNeeded(request);
         // Supplementary services over UT do not require IMS registration. Do not alter IMS
         // registration based on UT.
         updateUtFeatureValue(request);

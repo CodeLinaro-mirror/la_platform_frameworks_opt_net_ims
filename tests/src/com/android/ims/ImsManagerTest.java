@@ -1437,7 +1437,6 @@ public class ImsManagerTest extends ImsTestBase {
     @Test
     @SmallTest
     public void testImsDeregisteredWhenVoiceDisabledAndRttEnabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENSURE_IMS_DEREG_FOR_RTT_WHEN_VOICE_DISABLED);
         ImsManager imsManager = getImsManagerAndInitProvisionedValues();
 
         // 1. Enable RTT
@@ -1475,7 +1474,6 @@ public class ImsManagerTest extends ImsTestBase {
     @Test
     @SmallTest
     public void testImsRegisteredWhenVoiceEnabledAndRttEnabled() throws Exception {
-        mSetFlagsRule.enableFlags(Flags.FLAG_ENSURE_IMS_DEREG_FOR_RTT_WHEN_VOICE_DISABLED);
         ImsManager imsManager = getImsManagerAndInitProvisionedValues();
 
         // 1. Enable RTT
