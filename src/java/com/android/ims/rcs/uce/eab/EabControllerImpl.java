@@ -241,6 +241,10 @@ public class EabControllerImpl implements EabController {
         // Update the capabilities
         for (RcsContactUceCapability capability : contactCapabilities) {
             String phoneNumber = getNumberFromUri(mContext, capability.getContactUri());
+            if (TextUtils.isEmpty(phoneNumber)) {
+                Log.w(TAG, "saveCapabilities: phone number is empty/null, skipping");
+                continue;
+            }
             Cursor c = mContext.getContentResolver().query(
                     EabProvider.CONTACT_URI, null,
                     EabProvider.ContactColumns.PHONE_NUMBER + "=?",
@@ -316,10 +320,17 @@ public class EabControllerImpl implements EabController {
         RcsUceCapabilityBuilderWrapper builder = null;
         EabCapabilityResult result;
 
+        String phoneNumber = getNumberFromUri(mContext, contactUri);
+        if (TextUtils.isEmpty(phoneNumber)) {
+            Log.w(TAG, "generateEabResult: phone number is empty/null");
+            return new EabCapabilityResult(contactUri,
+                    EabCapabilityResult.EAB_CONTACT_NOT_FOUND_FAILURE, null);
+        }
+
         // query EAB provider
         Uri queryUri = Uri.withAppendedPath(
                 Uri.withAppendedPath(EabProvider.ALL_DATA_URI, String.valueOf(mSubId)),
-                getNumberFromUri(mContext, contactUri));
+                phoneNumber);
         Cursor cursor = mContext.getContentResolver().query(
                 queryUri, null, null, null, null);
 
@@ -368,10 +379,17 @@ public class EabControllerImpl implements EabController {
         EabCapabilityResult result;
         Optional<Boolean> isExpired = Optional.empty();
 
+        String phoneNumber = getNumberFromUri(mContext, contactUri);
+        if (TextUtils.isEmpty(phoneNumber)) {
+            Log.w(TAG, "generateEabResultIncludingExpired: phone number is empty/null");
+            return new EabCapabilityResult(contactUri,
+                    EabCapabilityResult.EAB_CONTACT_NOT_FOUND_FAILURE, null);
+        }
+
         // query EAB provider
         Uri queryUri = Uri.withAppendedPath(
                 Uri.withAppendedPath(EabProvider.ALL_DATA_URI, String.valueOf(mSubId)),
-                getNumberFromUri(mContext, contactUri));
+                phoneNumber);
         Cursor cursor = mContext.getContentResolver().query(queryUri, null, null, null, null);
 
         if (cursor != null && cursor.getCount() != 0) {
