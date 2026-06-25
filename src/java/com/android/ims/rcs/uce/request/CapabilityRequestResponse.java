@@ -300,7 +300,7 @@ public class CapabilityRequestResponse {
      * @return the cached capabilities.
      */
     public synchronized List<RcsContactUceCapability> getCachedContactCapability() {
-        return Collections.unmodifiableList(mCachedCapabilityList);
+        return new ArrayList<>(mCachedCapabilityList);
     }
 
     /**
@@ -325,7 +325,7 @@ public class CapabilityRequestResponse {
      * Get all the updated capabilities to trigger the capability receive callback.
      */
     public synchronized List<RcsContactUceCapability> getUpdatedContactCapability() {
-        return Collections.unmodifiableList(mUpdatedCapabilityList);
+        return new ArrayList<>(mUpdatedCapabilityList);
     }
 
     /**
@@ -357,7 +357,7 @@ public class CapabilityRequestResponse {
      * Get the terminated resources which sent from ImsService.
      */
     public synchronized List<RcsContactUceCapability> getTerminatedResources() {
-        return Collections.unmodifiableList(mTerminatedResource);
+        return new ArrayList<>(mTerminatedResource);
     }
 
     /**
@@ -374,7 +374,7 @@ public class CapabilityRequestResponse {
      * Get the remote capability feature tags.
      */
     public synchronized Set<String> getRemoteCapability() {
-        return Collections.unmodifiableSet(mRemoteCaps);
+        return new HashSet<>(mRemoteCaps);
     }
 
     /**

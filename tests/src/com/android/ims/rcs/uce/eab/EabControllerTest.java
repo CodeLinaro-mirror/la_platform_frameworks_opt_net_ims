@@ -400,6 +400,55 @@ public class EabControllerTest extends ImsTestBase {
                 mEabControllerSub1.getCapabilities(contactUriList).get(0).getStatus());
     }
 
+    @Test
+    @SmallTest
+    public void testSaveCapabilityWithInvalidUri() {
+        Uri invalidUri = Uri.parse("sip:;");
+        RcsContactUceCapability.PresenceBuilder builder =
+                new RcsContactUceCapability.PresenceBuilder(
+                        invalidUri, SOURCE_TYPE_NETWORK, REQUEST_RESULT_FOUND);
+        builder.setEntityUri(invalidUri);
+        List<RcsContactUceCapability> contactList = new ArrayList<>();
+        contactList.add(builder.build());
+
+        // Should not crash
+        mEabControllerSub1.saveCapabilities(contactList);
+    }
+
+    @Test
+    @SmallTest
+    public void testGetCapabilityWithInvalidUri() {
+        Uri invalidUri = Uri.parse("sip:;");
+        List<Uri> contactUriList = new ArrayList<>();
+        contactUriList.add(invalidUri);
+        List<EabCapabilityResult> capabilityResults =
+                mEabControllerSub1.getCapabilities(contactUriList);
+        Assert.assertEquals(1, capabilityResults.size());
+        Assert.assertEquals(EabCapabilityResult.EAB_CONTACT_NOT_FOUND_FAILURE,
+                capabilityResults.get(0).getStatus());
+    }
+
+    @Test
+    @SmallTest
+    public void testGetAvailabilityWithInvalidUri() {
+        Uri invalidUri = Uri.parse("sip:;");
+        EabCapabilityResult result = mEabControllerSub1.getAvailability(invalidUri);
+        Assert.assertEquals(EabCapabilityResult.EAB_CONTACT_NOT_FOUND_FAILURE, result.getStatus());
+    }
+
+    @Test
+    @SmallTest
+    public void testGetCapabilityIncludingExpiredWithInvalidUri() {
+        Uri invalidUri = Uri.parse("sip:;");
+        List<Uri> contactUriList = new ArrayList<>();
+        contactUriList.add(invalidUri);
+        List<EabCapabilityResult> capabilityResults =
+                mEabControllerSub1.getCapabilitiesIncludingExpired(contactUriList);
+        Assert.assertEquals(1, capabilityResults.size());
+        Assert.assertEquals(EabCapabilityResult.EAB_CONTACT_NOT_FOUND_FAILURE,
+                capabilityResults.get(0).getStatus());
+    }
+
     private RcsContactUceCapability createPresenceCapability() {
         RcsContactPresenceTuple.ServiceCapabilities.Builder serviceCapabilitiesBuilder =
                 new RcsContactPresenceTuple.ServiceCapabilities.Builder(TEST_AUDIO_CAPABLE,
