@@ -26,6 +26,7 @@ import android.telephony.ims.feature.ImsFeature;
 
 import com.android.ims.internal.IImsServiceFeatureCallback;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.internal.telephony.flags.Flags;
 import com.android.telephony.Rlog;
 
 import java.lang.annotation.Retention;
@@ -72,6 +73,12 @@ public class FeatureConnector<U extends FeatureUpdates> {
     public static final int UNAVAILABLE_REASON_SERVER_UNAVAILABLE = 3;
 
     /**
+     * The service is ready, but we failed to connect. This is a transient error and
+     * a retry will be scheduled.
+     */
+    public static final int UNAVAILABLE_REASON_CONNECTION_ERROR = 4;
+
+    /**
      * @hide
      */
     @Retention(RetentionPolicy.SOURCE)
@@ -79,7 +86,8 @@ public class FeatureConnector<U extends FeatureUpdates> {
             UNAVAILABLE_REASON_DISCONNECTED,
             UNAVAILABLE_REASON_NOT_READY,
             UNAVAILABLE_REASON_IMS_UNSUPPORTED,
-            UNAVAILABLE_REASON_SERVER_UNAVAILABLE
+            UNAVAILABLE_REASON_SERVER_UNAVAILABLE,
+            UNAVAILABLE_REASON_CONNECTION_ERROR
     })
     public @interface UnavailableReason {}
 
@@ -178,11 +186,23 @@ public class FeatureConnector<U extends FeatureUpdates> {
                         notifyNotReady();
                     }
                 } catch (ImsException e) {
-                    if (e.getCode()
-                            == ImsReasonInfo.CODE_LOCAL_IMS_NOT_SUPPORTED_ON_DEVICE) {
-                        mListener.connectionUnavailable(UNAVAILABLE_REASON_IMS_UNSUPPORTED);
+                    if (Flags.imsConnectionRetryAndCleanupFix()) {
+                        synchronized (mLock) {
+                            mLastReadyState = false;
+                        }
+                        if (e.getCode()
+                                == ImsReasonInfo.CODE_LOCAL_IMS_NOT_SUPPORTED_ON_DEVICE) {
+                            mListener.connectionUnavailable(UNAVAILABLE_REASON_IMS_UNSUPPORTED);
+                        } else {
+                            mListener.connectionUnavailable(UNAVAILABLE_REASON_CONNECTION_ERROR);
+                        }
                     } else {
-                        notifyNotReady();
+                        if (e.getCode()
+                                == ImsReasonInfo.CODE_LOCAL_IMS_NOT_SUPPORTED_ON_DEVICE) {
+                            mListener.connectionUnavailable(UNAVAILABLE_REASON_IMS_UNSUPPORTED);
+                        } else {
+                            notifyNotReady();
+                        }
                     }
                 }
             });

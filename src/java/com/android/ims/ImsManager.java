@@ -2460,11 +2460,38 @@ public class ImsManager implements FeatureUpdates {
             throw new NullPointerException("capabilities callback can't be null");
         }
 
-        try {
-            MmTelFeatureConnection c = getOrThrowExceptionIfServiceUnavailable();
-            c.removeCapabilityCallback(callback.getBinder());
-        } catch (ImsException e) {
-            log("Exception removing Capability , exception=" + e);
+        if (Flags.imsConnectionRetryAndCleanupFix()) {
+            MmTelFeatureConnection c = mMmTelConnectionRef.get();
+            if (c != null) {
+                c.removeCapabilityCallback(callback.getBinder());
+            }
+        } else {
+            try {
+                MmTelFeatureConnection c = getOrThrowExceptionIfServiceUnavailable();
+                c.removeCapabilityCallback(callback.getBinder());
+            } catch (ImsException e) {
+                log("removeCapabilitiesCallback: " + e);
+            }
+        }
+    }
+
+    /**
+     * Removes a previously registered {@link IImsConfigCallback} callback.
+     */
+    public void removeConfigCallback(IImsConfigCallback callback) {
+        if (callback == null) {
+            throw new NullPointerException("config callback can't be null");
+        }
+        MmTelFeatureConnection c = mMmTelConnectionRef.get();
+        if (c != null) {
+            try {
+                IImsConfig config = c.getConfig();
+                if (config != null) {
+                    config.removeImsConfigCallback(callback);
+                }
+            } catch (RemoteException e) {
+                log("removeConfigCallback: remote exception: " + e);
+            }
         }
     }
 
