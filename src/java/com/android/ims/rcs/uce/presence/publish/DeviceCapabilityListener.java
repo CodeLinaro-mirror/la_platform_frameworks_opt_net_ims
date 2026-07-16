@@ -259,11 +259,12 @@ public class DeviceCapabilityListener {
         logi("onDestroy");
         mIsDestroyed = true;
         synchronized (mLock) {
-            if (!mInitialized) return;
-            logi("turnOffListener");
-            mInitialized = false;
-            unregisterReceivers();
-            unregisterImsProvisionCallback();
+            if (mInitialized) {
+                logi("turnOffListener");
+                mInitialized = false;
+                unregisterReceivers();
+                unregisterImsProvisionCallback();
+            }
             mHandlerThread.quit();
         }
     }

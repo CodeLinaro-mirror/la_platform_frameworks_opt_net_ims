@@ -126,6 +126,18 @@ public class DeviceCapabilityListenerTest extends ImsTestBase {
 
     @Test
     @SmallTest
+    public void testDestroyWithoutInitialize() throws Exception {
+        DeviceCapabilityListener deviceCapListener = createDeviceCapabilityListener();
+
+        // The listener is destroyed without initialization.
+        deviceCapListener.onDestroy();
+
+        verify(mContext, never()).unregisterReceiver(any());
+        verify(mProvisioningManager, never()).unregisterProvisioningChangedCallback(any());
+    }
+
+    @Test
+    @SmallTest
     public void testTtyPreferredModeChange() throws Exception {
         DeviceCapabilityListener deviceCapListener = createDeviceCapabilityListener();
         final BroadcastReceiver receiver = deviceCapListener.mReceiver;
