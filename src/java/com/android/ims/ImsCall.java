@@ -2960,6 +2960,7 @@ public class ImsCall implements ICall {
             synchronized(ImsCall.this) {
                 listener = mListener;
                 setCallProfile(profile);
+                mUpdateRequest = UPDATE_NONE;
             }
 
             if (listener != null) {
