@@ -20,6 +20,7 @@ import android.content.Context;
 import android.net.Uri;
 import android.telecom.PhoneAccount;
 import android.telephony.PhoneNumberUtils;
+import android.telephony.SubscriptionManager;
 import android.telephony.TelephonyManager;
 import android.telephony.ims.feature.RcsFeature.RcsImsCapabilities;
 import android.telephony.ims.feature.RcsFeature.RcsImsCapabilities.RcsImsCapabilityFlag;
@@ -82,9 +83,10 @@ public class PublishUtils {
         } else {
             Log.d(LOG_TAG, "getDeviceContactUri: line number");
             if (preferTelUri) {
-                return getConvertedTelUri(context, getContactUriFromLine1Number(telephonyManager));
+                return getConvertedTelUri(context, getContactUriFromLine1Number(context,
+                            subId, telephonyManager));
             } else {
-                return getContactUriFromLine1Number(telephonyManager);
+                return getContactUriFromLine1Number(context, subId, telephonyManager);
             }
         }
     }
@@ -127,8 +129,22 @@ public class PublishUtils {
         return null;
     }
 
-    private static Uri getContactUriFromLine1Number(TelephonyManager telephonyManager) {
-        String phoneNumber = formatPhoneNumber(telephonyManager.getLine1Number());
+    private static Uri getContactUriFromLine1Number(Context context,
+            int subId, TelephonyManager telephonyManager) {
+        String rawPhoneNumber = null;
+        SubscriptionManager subscriptionManager =
+                context.getSystemService(SubscriptionManager.class);
+
+        if (subscriptionManager != null) {
+            // Checks CARRIER -> UICC (Line1) -> TS43 -> IMS (cached/live) in a single call
+            rawPhoneNumber = subscriptionManager.getLastKnownPhoneNumber(subId);
+        }
+
+        if (TextUtils.isEmpty(rawPhoneNumber)) {
+            rawPhoneNumber = telephonyManager.getLine1Number();
+        }
+
+        String phoneNumber = formatPhoneNumber(rawPhoneNumber);
         if (TextUtils.isEmpty(phoneNumber)) {
             Log.w(LOG_TAG, "Cannot get the phone number");
             return null;
